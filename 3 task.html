@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+	<meta charset="UTF-8">
+	<title>Реєстрація на спортивні змагання</title>
+	<style>
+		body {
+			font-family: Arial, sans-serif;
+			margin: 20px;
+			background: #f7f9fb;
+			color: #2c3e50;
+		}
+		form {
+			background: #ffffff;
+			padding: 16px;
+			border-radius: 8px;
+			box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+			max-width: 480px;
+		}
+		label { display:block; margin-bottom:8px; }
+		input[type="text"], input[type="email"], input[type="number"], select {
+			width:100%; padding:8px; box-sizing:border-box; margin-top:4px; border:1px solid #dfe6ee; border-radius:4px;
+		}
+		.small { width:120px; display:inline-block; }
+		button { margin-top:10px; padding:10px 14px; border:none; background:#2c7be5; color:#fff; border-radius:4px; cursor:pointer; }
+		.result { font-weight:bold; color:#1f2d3d; margin-top:15px; }
+		.notice { font-size:0.9em; color:#555; margin-top:6px; }
+	</style>
+</head>
+<body>
+	<h3>Реєстрація на спортивні змагання</h3>
+	<form id="regForm">
+		<label>ПІБ:
+			<input type="text" id="name" required placeholder="Ім'я Прізвище">
+		</label>
+		<label>Вік:
+			<input type="number" id="age" min="5" max="120" required class="small">
+		</label>
+		<label>Вид спорту:
+			<select id="sport">
+				<option value="Біг">Біг</option>
+				<option value="Плавання">Плавання</option>
+				<option value="Футбол">Футбол</option>
+				<option value="Теніс">Теніс</option>
+			</select>
+		</label>
+		<label>Категорія:
+			<select id="category">
+				<option value="Чоловіки">Чоловіки</option>
+				<option value="Жінки">Жінки</option>
+				<option value="Юніори">Юніори</option>
+			</select>
+		</label>
+		<label>
+			<input type="checkbox" id="team"> Участь у команді (додатково +50 грн)
+		</label>
+		<label>Контакт (email або телефон):
+			<input type="text" id="contact" required placeholder="example@mail.com або +380...">
+		</label>
+		<div class="notice">Плата залежить від виду спорту; можливі знижки для юніорів.</div>
+		<button type="submit">Зареєструватись</button>
+		<p class="result" id="summary"></p>
+	</form>
+
+	<script>
+		(function(){
+			const fees = {
+				'Біг': 150,
+				'Плавання': 120,
+				'Футбол': 200,
+				'Теніс': 140
+			};
+
+			const form = document.getElementById('regForm');
+			const summary = document.getElementById('summary');
+
+			function validateContact(s) {
+				if (!s) return false;
+				// simple email or phone check
+				const emailRe = /\S+@\S+\.\S+/;
+				const phoneRe = /(?:\+?\d[\d\s\-()]{6,}\d)/;
+				return emailRe.test(s) || phoneRe.test(s);
+			}
+
+			form.addEventListener('submit', function(e){
+				e.preventDefault();
+				const name = document.getElementById('name').value.trim();
+				const age = parseInt(document.getElementById('age').value, 10);
+				const sport = document.getElementById('sport').value;
+				const category = document.getElementById('category').value;
+				const team = document.getElementById('team').checked;
+				const contact = document.getElementById('contact').value.trim();
+
+				if (!name) { alert('Будь ласка, введіть ПІБ.'); return; }
+				if (!age || age < 5) { alert('Вкажіть коректний вік (не менше 5).'); return; }
+				if (!validateContact(contact)) { alert('Введіть коректний e-mail або телефон.'); return; }
+
+				let total = fees[sport] || 0;
+				if (team) total += 50; // team fee
+				// junior discount
+				if (age < 18) {
+					total = Math.max(0, total - 20);
+				}
+
+				const registration = {
+					name, age, sport, category, team: team ? 'Так' : 'Ні', contact, total
+				};
+
+				// Save to localStorage (simple persistence)
+				const saved = JSON.parse(localStorage.getItem('registrations') || '[]');
+				saved.push(registration);
+				localStorage.setItem('registrations', JSON.stringify(saved));
+
+				const msg = `Реєстрація пройшла успішно. ${name}, ваш внесок: ${total} грн.`;
+				alert(msg);
+				summary.textContent = `Підтвердження: ${name} — ${sport} (${category}), Участь у команді: ${registration.team}. Сума: ${total} грн.`;
+			});
+		})();
+	</script>
+</body>
+</html>
+
